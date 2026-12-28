@@ -17,7 +17,7 @@ A TLD is the extension of a domain, such as `.com`, `.net`, or `.id`. In the TLD
 
 | Field | Description |
 | :--- | :--- |
-| **TLD** | Top-level domain extension (e.g. com, net). Make sure to always include the leading dot (.). |
+| **TLD** | Top-level domain extension without a leading dot (e.g. `com`, `net`, `co.id`). |
 | **Minimum Years** | Minimum number of years for registration. |
 | **Maximum Years** | Maximum number of years for registration. |
 | **Grace Period (Days)** | Number of days after expiration before the domain enters redemption. |
@@ -36,6 +36,14 @@ You must define register, transfer, and renew pricing for each currency separate
 | **Register Price** | Price to register a new domain. |
 | **Transfer Price** | Price to transfer an existing domain. |
 | **Renew Price** | Price to renew the domain. |
+
+### Syncing TLD Pricing from a Registrar
+
+For registrar plugins that implement `SyncsTldPricing` (such as **Namecheap**), you can import and update pricing in bulk via **Admin Area > TLDs > Sync Pricing**:
+
+1. Select an active registrar, markup type/value (percentage or fixed), rounding rule, target currencies, and default visibility status for newly discovered TLDs.
+2. Click **Fetch & Preview** to inspect wholesale 1-year rates alongside calculated final prices across your selected currencies (converted via each currency's `base_rate`).
+3. Choose the TLDs to import/update (**Select All**, **Select New**, or individual checkboxes) and click **Sync Selected TLDs**.
 
 ## Domain Lifecycle
 

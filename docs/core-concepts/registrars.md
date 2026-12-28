@@ -11,17 +11,18 @@ When a client orders a domain, Billmora talks to the active Registrar plugin to 
 
 ## Built-in Registrars
 
-Billmora currently includes one built-in registrar plugin out of the box:
+Billmora includes the following built-in registrar plugins out of the box:
 
+- **Namecheap**: Official API integration supporting automated domain registration, transfers, renewals, multi-part TLDs (e.g., `co.id`), free WhoisGuard privacy toggle, transfer lock toggle, real-time pre-cart validation (`ValidatesBeforeCart`), and wholesale TLD pricing sync (`SyncsTldPricing`).
 - **Handreg**: A manual registrar module. This plugin does not connect to any external API. Instead, it acts as a placeholder that allows clients to place domain orders in Billmora, which prompts the administrator to manually register the domain at their preferred provider and activate the domain in Billmora.
 
 You can also install additional third-party Registrar plugins. Once installed and activated, you can configure them in **Admin Area** > **Plugins** > **Registrars**.
 
 ## Configuring TLDs
 
-After setting up a Registrar instance, you must assign it to your Top-Level Domains (TLDs). 
-1. Go to **Admin Area** > **Domains** > **TLDs**.
-2. Edit a TLD (e.g., `.com`).
+After setting up a Registrar instance, you must assign it to your Top-Level Domains (TLDs).
+1. Go to **Admin Area** > **TLDs**.
+2. Create or edit a TLD (e.g., `com`, `co.id`), **or** click **Sync Pricing** to import wholesale pricing directly from a supported registrar such as Namecheap.
 3. Select the target Registrar from the dropdown.
 
-Now, all `.com` registrations will be routed to that specific Registrar plugin.
+Now, all registrations for that TLD will be routed to that specific Registrar plugin.

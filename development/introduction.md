@@ -21,6 +21,7 @@ When developing for Billmora, you will primarily work within the following direc
 - `/plugin/` - The heart of all third-party and custom extensions. This directory is actively monitored and its classes are autoloaded via the `Plugins\` PHP namespace.
     - `/plugin/Gateways/` - For adding new payment processors.
     - `/plugin/Provisionings/` - For server automation (e.g., Pterodactyl, cPanel).
+    - `/plugin/Registrars/` - For domain registrar integrations (e.g., Namecheap, Handreg).
     - `/plugin/Modules/` - For general-purpose add-ons (e.g., Announcements, Affiliates).
 - `/resources/themes/` - Where the UI templates and assets are structured. Themes are organized into specific subfolders for their designated areas:
     - `/admin/`

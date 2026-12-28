@@ -209,3 +209,21 @@ $ipPool = \Plugins\Provisionings\Proxmox\Models\ProxmoxIpPool::where('plugin_id'
     ->where('is_active', true)
     ->first();
 ```
+
+---
+
+## 9. Optional Capability Interfaces & Context DTOs
+
+Billmora exposes optional, type-safe capabilities under `App\Contracts\{Type}\` paired with immutable DTOs under `App\Support\`. Core checks these contracts with `instanceof` instead of `method_exists()`.
+
+| Plugin Type | Capability Interface | Method Signature | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Provisioning** | `App\Contracts\Provisioning\ValidatesBeforeCart` | `validateBeforeCart(ServiceCheckoutContext $context): ?string` | Validate service checkout input, merged variant config, and stock before adding to cart. |
+| **Registrar** | `App\Contracts\Registrar\ValidatesBeforeCart` | `validateBeforeCart(DomainCheckoutContext $context): ?string` | Validate domain availability, premium status, or EPP code before adding to cart. |
+| **Registrar** | `App\Contracts\Registrar\SyncsTldPricing` | `getTldPricing(): array` | Expose 1-year wholesale TLD pricing for **Admin > TLDs > Sync Pricing**. |
+| **Gateway** | `App\Contracts\Gateway\RefundableGateway` | `refund(string $invoiceNumber, float $amount, string $currency): bool` | Process refunds back to the customer's payment method. |
+| **Gateway** | `App\Contracts\Gateway\RecurringGateway` | `capture(...)` / `cancelSubscription(...)` | Handle recurring billing captures and subscription cancellations. |
+
+::: tip Contract Design Rule
+Plugin contract methods must rely on their passed model or Context DTO (`ServiceCheckoutContext`, `DomainCheckoutContext`) — do **not** read `request()`, `Referer`, or `debug_backtrace()` inside contract implementations (except Gateway `webhook(Request)` / `return(Request)`).
+:::

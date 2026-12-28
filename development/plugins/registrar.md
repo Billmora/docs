@@ -546,7 +546,7 @@ See the [**Plugin Conventions**](./reference/conventions.md#_4-database-migratio
 
 ---
 
-## 14. Optional Hooks
+## 14. Optional Capabilities
 
 Optional capabilities are implemented via dedicated interfaces under `App\Contracts\Registrar\`. They are not part of `RegistrarInterface` and are never required — Billmora's core checks them with `instanceof`.
 
@@ -589,6 +589,40 @@ class ExampleRegistrar extends AbstractPlugin implements RegistrarInterface, Val
         }
 
         return null;
+    }
+}
+```
+
+### `SyncsTldPricing` (`getTldPricing(): array`)
+
+Implement `App\Contracts\Registrar\SyncsTldPricing` to allow administrators to import and update 1-year wholesale TLD pricing directly from **Admin Area > TLDs > Sync Pricing** (with currency conversion, markup, rounding, and preview).
+
+**Return format:** An associative array keyed by lowercase normalized TLD **without** a leading dot (e.g., `'com'`, `'co.id'`).
+
+```php
+use App\Contracts\Registrar\SyncsTldPricing;
+
+class ExampleRegistrar extends AbstractPlugin implements RegistrarInterface, SyncsTldPricing
+{
+    public function getTldPricing(): array
+    {
+        return [
+            'com' => [
+                'currency'       => 'USD',
+                'register_price' => 10.28,
+                'transfer_price' => 9.98,
+                'renew_price'    => 14.58,
+                // Optional:
+                // 'min_years'   => 1,
+                // 'max_years'   => 10,
+            ],
+            'co.id' => [
+                'currency'       => 'IDR',
+                'register_price' => 250000,
+                'transfer_price' => 250000,
+                'renew_price'    => 250000,
+            ],
+        ];
     }
 }
 ```
