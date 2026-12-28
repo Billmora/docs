@@ -548,15 +548,16 @@ See the [**Plugin Conventions**](./reference/conventions.md#_4-database-migratio
 
 ## 14. Optional Hooks
 
-Optional hooks are methods that your plugin **may** implement to extend default behavior. They are not part of `RegistrarInterface` and are never required. Billmora's core checks for their existence via `method_exists()` before calling them.
+Optional capabilities are implemented via dedicated interfaces under `App\Contracts\Registrar\`. They are not part of `RegistrarInterface` and are never required — Billmora's core checks them with `instanceof`.
 
-### `validateBeforeCart(string $domain, string $type, ?string $eppCode): ?string`
+### `ValidatesBeforeCart` (`validateBeforeCart(DomainCheckoutContext $context): ?string`)
 
-Called **before a domain is added to the cart**, after the client has selected the registration period (or entered an EPP code for transfers). Use this hook to perform any custom validation — either internal or by calling an external API — before the item is confirmed into the cart.
+Implement `App\Contracts\Registrar\ValidatesBeforeCart` on your registrar class to run custom validation **before a domain is added to the cart**, after the client has selected the registration period (or entered an EPP code for transfers).
 
-**Parameters:**
-| Parameter | Type | Description |
+**`DomainCheckoutContext` properties:**
+| Property | Type | Description |
 | :--- | :--- | :--- |
+| `$tld` | `Tld` | The TLD model being ordered. |
 | `$domain` | `string` | The full domain name (e.g., `example.com`). |
 | `$type` | `string` | Either `'register'` or `'transfer'`. |
 | `$eppCode` | `string\|null` | The EPP code provided by the client. `null` for registrations. |
@@ -570,19 +571,25 @@ Called **before a domain is added to the cart**, after the client has selected t
 > If this method throws an **exception**, Billmora will block the cart action and display a generic _"Validation service is currently unavailable"_ error to the client. Do not throw exceptions for expected validation failures — use the `string` return value instead.
 
 ```php
-public function validateBeforeCart(string $domain, string $type, ?string $eppCode): ?string
+use App\Contracts\Registrar\ValidatesBeforeCart;
+use App\Support\DomainCheckoutContext;
+
+class ExampleRegistrar extends AbstractPlugin implements RegistrarInterface, ValidatesBeforeCart
 {
-    // Example: block domains on a blacklist
-    if ($this->isDomainBlacklisted($domain)) {
-        return "The domain \"{$domain}\" is not available for registration through this provider.";
-    }
+    public function validateBeforeCart(DomainCheckoutContext $context): ?string
+    {
+        // Example: block domains on a blacklist
+        if ($this->isDomainBlacklisted($context->domain)) {
+            return "The domain \"{$context->domain}\" is not available for registration through this provider.";
+        }
 
-    // Example: validate EPP code format before attempting transfer
-    if ($type === 'transfer' && $eppCode && !preg_match('/^[a-zA-Z0-9\-]{6,32}$/', $eppCode)) {
-        return 'The EPP code format is invalid. Please check and try again.';
-    }
+        // Example: validate EPP code format before attempting transfer
+        if ($context->type === 'transfer' && $context->eppCode && !preg_match('/^[a-zA-Z0-9\-]{6,32}$/', $context->eppCode)) {
+            return 'The EPP code format is invalid. Please check and try again.';
+        }
 
-    return null;
+        return null;
+    }
 }
 ```
 

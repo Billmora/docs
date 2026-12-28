@@ -161,9 +161,16 @@ Billmora supports **Variants** — dynamic options with individual pricing (e.g.
 
 This schema defines additional fields that the **end-user (client)** fills out during checkout. These are non-pricing, informational fields specific to the provisioning provider.
 
+The method receives a `App\Support\ServiceCheckoutContext` DTO containing the package, raw and resolved variant selections (`[variant_code => value|value[]]`), and optional existing `Service` context — so you can dynamically filter or build options directly from package config and selected variants without reading `request()` or backtracing Livewire state.
+
 ```php
-public function getCheckoutSchema(): array
+use App\Support\ServiceCheckoutContext;
+
+public function getCheckoutSchema(ServiceCheckoutContext $context): array
 {
+    $config = $context->config(); // package provisioning_config merged with resolved variants
+    $locationId = $context->variant('location_id');
+
     return [
         'server_name' => [
             'type'        => 'text',
@@ -175,7 +182,19 @@ public function getCheckoutSchema(): array
 }
 ```
 
-These values are stored in the `configuration` JSON column of the `services` table and are accessible via `$service->configuration`.
+**`ServiceCheckoutContext` properties & helpers:**
+| Member | Type | Description |
+| :--- | :--- | :--- |
+| `$package` | `?Package` | Selected package model (or `$service->package`). |
+| `$variantSelections` | `array` | Raw selections (`[variant_id => option_id\|option_id[]]`). |
+| `$variants` | `array` | Resolved map (`[variant_code => value\|value[]]`; `checkbox` variants are arrays). |
+| `$configuration` | `array` | Submitted checkout schema input (populated in `validateBeforeCart`). |
+| `$fields` | `array` | Submitted custom package fields (populated in `validateBeforeCart`). |
+| `$service` | `?Service` | Existing `Service` model when editing/viewing. |
+| `variant($code, $default)` | `mixed` | Read a resolved variant value by code. |
+| `config()` | `array` | `$package->provisioning_config` overridden by resolved `$variants`. |
+
+These submitted values are stored in the `configuration` JSON column of the `services` table and are accessible via `$service->configuration`.
 
 ---
 
@@ -767,19 +786,18 @@ See the [**Plugin Conventions**](./reference/conventions.md#_4-database-migratio
 
 ---
 
-## 12. Optional Hooks
+## 12. Optional Capabilities
 
-Optional hooks are methods that your plugin **may** implement to extend default behavior. They are not part of `ProvisioningInterface` and are never required. Billmora's core checks for their existence via `method_exists()` before calling them.
+Optional capabilities are implemented via dedicated interfaces under `App\Contracts\Provisioning\`. They are not part of `ProvisioningInterface` and are never required — Billmora's core checks them with `instanceof`.
 
-### `validateBeforeCart(array $configuration, array $fields): ?string`
+### `ValidatesBeforeCart` (`validateBeforeCart(ServiceCheckoutContext $context): ?string`)
 
-Called **before a package is added to the cart**, after the client has filled in the checkout schema and custom fields. Use this hook to perform any custom validation — either internal or by calling an external API — before the item is confirmed into the cart.
+Implement `App\Contracts\Provisioning\ValidatesBeforeCart` on your plugin class to run custom validation **before a package is added to the cart**, after the client has filled in the checkout schema and custom fields.
 
 **Parameters:**
 | Parameter | Type | Description |
 | :--- | :--- | :--- |
-| `$configuration` | `array` | Data submitted by the client from `getCheckoutSchema()`. |
-| `$fields` | `array` | Data from the package's Custom Fields visible on the order form. |
+| `$context` | `ServiceCheckoutContext` | Contains `$package`, resolved `$variants`, `$configuration`, `$fields`, plus `->variant()` and `->config()` helpers. |
 
 **Return value:**
 
@@ -790,25 +808,32 @@ Called **before a package is added to the cart**, after the client has filled in
 > If this method throws an **exception**, Billmora will block the cart action and display a generic _"Validation service is currently unavailable"_ error to the client. Do not throw exceptions for expected validation failures — use the `string` return value instead.
 
 ```php
-public function validateBeforeCart(array $configuration, array $fields): ?string
+use App\Contracts\Provisioning\ValidatesBeforeCart;
+use App\Support\ServiceCheckoutContext;
+
+class ExampleProvisioning extends AbstractPlugin implements ProvisioningInterface, ValidatesBeforeCart
 {
-    $hostname = $fields['hostname'] ?? null;
+    public function validateBeforeCart(ServiceCheckoutContext $context): ?string
+    {
+        $hostname = $context->fields['hostname'] ?? null;
+        $config   = $context->config();
 
-    // Example: reject reserved hostnames
-    if ($hostname && str_starts_with($hostname, 'admin')) {
-        return 'The hostname may not start with "admin".';
+        // Example: reject reserved hostnames
+        if ($hostname && str_starts_with($hostname, 'admin')) {
+            return 'The hostname may not start with "admin".';
+        }
+
+        // Example: external API check using resolved variant / merged config
+        $response = Http::get('https://api.example.com/validate', [
+            'node' => $context->configuration['node_id'] ?? $config['node_id'] ?? null,
+        ]);
+
+        if (!$response->successful() || !$response->json('available')) {
+            return 'The selected node is not available. Please choose a different one.';
+        }
+
+        return null;
     }
-
-    // Example: external API check
-    $response = Http::get('https://api.example.com/validate', [
-        'node' => $configuration['node_id'] ?? null,
-    ]);
-
-    if (!$response->successful() || !$response->json('available')) {
-        return 'The selected node is not available. Please choose a different one.';
-    }
-
-    return null;
 }
 ```
 
