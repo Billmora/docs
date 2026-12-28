@@ -95,6 +95,7 @@ export default defineConfig({
               link: '/docs/core-concepts/registrars',
               collapsed: false,
               items: [
+                { text: 'Namecheap', link: '/docs/core-concepts/registrars/namecheap' },
                 { text: 'Handreg', link: '/docs/core-concepts/registrars/handreg' }
               ]
             },

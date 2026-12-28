@@ -13,8 +13,8 @@ When a client orders a domain, Billmora talks to the active Registrar plugin to 
 
 Billmora includes the following built-in registrar plugins out of the box:
 
-- **Namecheap**: Official API integration supporting automated domain registration, transfers, renewals, multi-part TLDs (e.g., `co.id`), free WhoisGuard privacy toggle, transfer lock toggle, real-time pre-cart validation (`ValidatesBeforeCart`), and wholesale TLD pricing sync (`SyncsTldPricing`).
-- **Handreg**: A manual registrar module. This plugin does not connect to any external API. Instead, it acts as a placeholder that allows clients to place domain orders in Billmora, which prompts the administrator to manually register the domain at their preferred provider and activate the domain in Billmora.
+- **[Namecheap](./registrars/namecheap)**: Official API integration supporting automated domain registration, transfers, renewals, multi-part TLDs (e.g., `co.id`), free WhoisGuard privacy toggle, transfer lock toggle, real-time pre-cart validation (`ValidatesBeforeCart`), and wholesale TLD pricing sync (`SyncsTldPricing`).
+- **[Handreg](./registrars/handreg)**: A manual registrar module. This plugin does not connect to any external API. Instead, it acts as a placeholder that allows clients to place domain orders in Billmora, which prompts the administrator to manually register the domain at their preferred provider and activate the domain in Billmora.
 
 You can also install additional third-party Registrar plugins. Once installed and activated, you can configure them in **Admin Area** > **Plugins** > **Registrars**.
 
