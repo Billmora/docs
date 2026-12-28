@@ -27,6 +27,7 @@ The `theme.json` file must reflect the `"invoice"` type. The `assets` property i
 
 ```json
 {
+  "provider": "mytheme",
   "name": "My Clean Invoice Theme",
   "description": "Minimalist invoice layouts suitable for print.",
   "author": "Your Name",

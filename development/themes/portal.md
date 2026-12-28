@@ -28,6 +28,7 @@ It is mandatory to include a `theme.json` file. Set the `type` to `"portal"` so 
 
 ```json
 {
+  "provider": "mytheme",
   "name": "My Portal Theme",
   "description": "A beautiful storefront for hosting sales.",
   "author": "Your Name",

@@ -70,6 +70,7 @@ Every theme, compiled or not, **must** contain a `theme.json` file in its root d
 
 ```json
 {
+  "provider": "mytheme",
   "name": "Human-Readable Name",
   "description": "Short description of what the theme looks like.",
   "author": "Your Name / Team",

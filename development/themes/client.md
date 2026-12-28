@@ -28,6 +28,7 @@ The `theme.json` file is required for Billmora to register your theme. Ensure th
 
 ```json
 {
+  "provider": "mytheme",
   "name": "My Custom Client Theme",
   "description": "Bespoke client servicing portal.",
   "author": "Your Name",

@@ -27,6 +27,7 @@ It is mandatory to include a `theme.json` file. Ensure the `type` is set strictl
 
 ```json
 {
+  "provider": "mytheme",
   "name": "My Email Notification Theme",
   "description": "Customized HTML templates for system alerts.",
   "author": "Your Name",

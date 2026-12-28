@@ -28,6 +28,7 @@ The `theme.json` file is required in the root of your theme folder for Billmora 
 
 ```json
 {
+  "provider": "mytheme",
   "name": "My Custom Admin Theme",
   "description": "A customized back-office experience.",
   "author": "Your Name",
