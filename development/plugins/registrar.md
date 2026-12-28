@@ -111,7 +111,7 @@ public function getConfigSchema(): array
             "rules"  => "required|string"
         ],
         "sandbox" => [
-            "type"    => "boolean",
+            "type"    => "toggle",
             "label"   => "Sandbox Mode",
             "default" => true,
             "rules"   => "boolean"
