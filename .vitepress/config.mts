@@ -194,8 +194,6 @@ export default defineConfig({
     pages.forEach((page) => sitemap.write(
         page.url
         .replace(/index$/g, '')
-        .replace(/^\/docs/, '')
-        .replace(/^\/development/, '')
     ))
     sitemap.end()
 
