@@ -97,6 +97,7 @@ export default defineConfig({
               items: [
                 { text: 'Namecheap', link: '/docs/core-concepts/registrars/namecheap' },
                 { text: 'ResellerClub', link: '/docs/core-concepts/registrars/resellerclub' },
+                { text: 'RDASH (RNA.id)', link: '/docs/core-concepts/registrars/rdash' },
                 { text: 'Handreg', link: '/docs/core-concepts/registrars/handreg' }
               ]
             },
