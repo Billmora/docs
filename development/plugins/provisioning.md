@@ -792,12 +792,28 @@ Optional capabilities are implemented via dedicated interfaces under `App\Contra
 
 ### `ValidatesBeforeCart` (`validateBeforeCart(ServiceCheckoutContext $context): ?string`)
 
-Implement `App\Contracts\Provisioning\ValidatesBeforeCart` on your plugin class to run custom validation **before a package is added to the cart**, after the client has filled in the checkout schema and custom fields.
+Implement `App\Contracts\Provisioning\ValidatesBeforeCart` on your plugin class to run custom validation **before a package is added to the cart**, after the client has selected variants and filled in the checkout schema and custom fields.
 
-**Parameters:**
-| Parameter | Type | Description |
+#### `ServiceCheckoutContext` Properties
+
+| Property | Type | Description |
 | :--- | :--- | :--- |
-| `$context` | `ServiceCheckoutContext` | Contains `$package`, resolved `$variants`, `$configuration`, `$fields`, plus `->variant()` and `->config()` helpers. |
+| `$package` | `?Package` | The package model being ordered (or resolved from `$service->package`). |
+| `$variantSelections` | `array` | Raw selection map (`[variant_id => option_id \| option_id[]]`). |
+| `$variants` | `array` | Resolved variant map keyed by variant code (`[variant_code => value \| value[]]`). `checkbox` variants resolve to arrays; all single-select variants resolve to scalar values. |
+| `$configuration` | `array` | Submitted checkout schema input (populated during `validateBeforeCart`). |
+| `$fields` | `array` | Submitted custom package fields (populated during `validateBeforeCart`). |
+| `$service` | `?Service` | Existing service model when viewing or editing an active service. |
+
+#### `ServiceCheckoutContext` Helpers
+
+| Method | Return | Description |
+| :--- | :--- | :--- |
+| `$context->variant(string $code, mixed $default = null)` | `mixed` | Safely retrieve a resolved variant value by its variant code. |
+| `$context->config()` | `array` | Package `provisioning_config` merged with resolved `$variants` (variant values override package defaults). |
+| `$context->withInput(array $configuration, array $fields = [])` | `self` | Clone the context with submitted checkout inputs without re-querying variants. |
+| `ServiceCheckoutContext::from(...)` | `self` | Factory method that resolves variant options into `$variants`. |
+| `ServiceCheckoutContext::resolveVariants(array $selections)` | `array` | Static helper to resolve raw variant selections into `[variant_code => value]`. |
 
 **Return value:**
 
@@ -806,6 +822,10 @@ Implement `App\Contracts\Provisioning\ValidatesBeforeCart` on your plugin class 
 
 > [!WARNING]
 > If this method throws an **exception**, Billmora will block the cart action and display a generic _"Validation service is currently unavailable"_ error to the client. Do not throw exceptions for expected validation failures — use the `string` return value instead.
+
+::: tip Stay Context-Driven
+Always read package defaults, variant overrides, and submitted checkout values from `$context` — do **not** read `request()`, `Referer`, or `debug_backtrace()` inside `getCheckoutSchema()` or `validateBeforeCart()`.
+:::
 
 ```php
 use App\Contracts\Provisioning\ValidatesBeforeCart;
@@ -816,6 +836,7 @@ class ExampleProvisioning extends AbstractPlugin implements ProvisioningInterfac
     public function validateBeforeCart(ServiceCheckoutContext $context): ?string
     {
         $hostname = $context->fields['hostname'] ?? null;
+        $location = $context->variant('location_id');
         $config   = $context->config();
 
         // Example: reject reserved hostnames
@@ -825,7 +846,7 @@ class ExampleProvisioning extends AbstractPlugin implements ProvisioningInterfac
 
         // Example: external API check using resolved variant / merged config
         $response = Http::get('https://api.example.com/validate', [
-            'node' => $context->configuration['node_id'] ?? $config['node_id'] ?? null,
+            'node' => $context->configuration['node_id'] ?? $config['node_id'] ?? $location,
         ]);
 
         if (!$response->successful() || !$response->json('available')) {
