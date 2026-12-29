@@ -39,7 +39,7 @@ You must define register, transfer, and renew pricing for each currency separate
 
 ### Syncing TLD Pricing from a Registrar
 
-For registrar plugins that implement `SyncsTldPricing` (such as **Namecheap** and **ResellerClub**), you can import and update pricing in bulk via **Admin Area > TLDs > Sync Pricing**:
+For registrar plugins that implement `SyncsTldPricing` (such as **Namecheap**, **ResellerClub**, and **RDASH**), you can import and update pricing in bulk via **Admin Area > TLDs > Sync Pricing**:
 
 1. Select an active registrar, markup type/value (percentage or fixed), rounding rule, target currencies, and default visibility status for newly discovered TLDs.
 2. Click **Fetch & Preview** to inspect wholesale 1-year rates alongside calculated final prices across your selected currencies (converted via each currency's `base_rate`).

@@ -502,13 +502,18 @@ if (!$response->successful()) {
 
 ### Logging
 
-Use Laravel `Log` facade extensively. Billmora admin interface surfaces these logs for debugging.
+Log **only actionable failures** (`Log::error`) in production plugins and redact credentials, tokens, auth codes, and client PII from both log contexts and exception messages. Routine happy-path events (`create`, `transfer`, `renew`, `setNameservers`) are already handled by Billmora core.
 
 ```php
-Log::info("[Example] Checking availability", ["domain" => $domain]);
-Log::error("[Example] Registration failed", ["response" => $response->body()]);
-Log::debug("[Example] API Payload", ["payload" => $payload]);
+Log::error("[Example] API request failed", [
+    "endpoint" => $endpoint,
+    "status" => $response->status(),
+]);
 ```
+
+::: info Client Area Error Handling
+Billmora's client domain controllers automatically catch exceptions, log the full technical message internally for administrators, and show a generic white-labeled error alert to end-clients so upstream registrar names and internal settings are never exposed.
+:::
 
 ### Storing Registrar IDs
 
@@ -626,6 +631,26 @@ class ExampleRegistrar extends AbstractPlugin implements RegistrarInterface, Syn
     }
 }
 ```
+
+### Domain Management Workspaces
+
+All client domain management tabs (aside from Overview and Nameservers) are opt-in capability interfaces checked via `RegistrarService::getCapabilities(?RegistrarInterface $plugin)`:
+
+| Capability Interface | Methods | Client Route |
+| :--- | :--- | :--- |
+| `App\Contracts\Registrar\ManagesDns` | `getDnsRecords(Registrant): array`, `addDnsRecord(Registrant, array): void`, `updateDnsRecord(Registrant, array): void`, `deleteDnsRecord(Registrant, array): void` | `/registrants/{number}/dns` |
+| `App\Contracts\Registrar\ManagesForwarding` | `getForwardings(Registrant): array`, `setForwarding(Registrant, string $from, string $to): void`, `deleteForwarding(Registrant, string\|int $id): void` | `/registrants/{number}/forwarding` |
+| `App\Contracts\Registrar\ManagesChildNameservers` | `getChildNameservers(Registrant): array`, `addChildNameserver(Registrant, string $hostname, string $ipAddress): void`, `updateChildNameserver(Registrant, string\|int $id, string $hostname, string $ipAddress): void`, `deleteChildNameserver(Registrant, string\|int $id, string $hostname): void` | `/registrants/{number}/child-nameservers` |
+| `App\Contracts\Registrar\UsesDefaultNameservers` | `setDefaultNameservers(Registrant): array` | `POST /registrants/{number}/nameservers/default` |
+| `App\Contracts\Registrar\ViewsWhois` | `getWhois(Registrant): array` | `/registrants/{number}/whois` |
+
+::: tip Non-API Registrars (e.g., Handreg)
+Simply omit these interfaces from registrars that do not support them — Billmora hides the corresponding navigation items automatically and redirects direct requests safely.
+:::
+
+::: info Standardized Nameserver Slots
+Billmora displays up to **5 nameserver slots** across General Settings, domain checkout, API validation, Admin edit, Client Overview, and Client Nameserver management.
+:::
 
 ---
 

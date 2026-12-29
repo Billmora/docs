@@ -1,47 +1,44 @@
 ---
 title: Namecheap
-description: Guide to configuring and using the built-in Namecheap domain registrar plugin in Billmora.
+description: Guide to configuring and using the built-in Namecheap domain registrar in Billmora.
 ---
 
 # Namecheap
 
-**Namecheap** is a built-in automated registrar plugin that connects Billmora to the official Namecheap XML API for real-time domain checks, registrations, transfers, renewals, nameserver management, WHOIS privacy, transfer locks, and bulk TLD pricing sync.
+The **Namecheap** integration automates domain registration, transfers, renewals, and everyday domain management directly from Billmora.
 
 ## Prerequisites
 
 1. A Namecheap account (or Sandbox account for testing) with **API access enabled** under **Profile → Tools → Business & Dev Tools → Namecheap API Access**.
 2. Your Billmora server's outbound IP address added to the **Whitelisted IPs** list in your Namecheap API settings.
-3. Sufficient account balance for domain registrations, transfers, and renewals.
+3. Sufficient account balance to cover domain orders and renewals.
 
-## Configuration
+## Setting Up Namecheap in Billmora
 
-Go to **Admin Area → Plugins → Registrars**, create a new instance using the **Namecheap** provider, and configure:
-
-| Field | Required | Description |
-| :--- | :---: | :--- |
-| **API User** | ✅ | Your Namecheap API username. |
-| **API Key** | ✅ | Your Namecheap API key. |
-| **Account Username (Optional)** | | Leave blank to default to **API User**. Only needed when acting on behalf of another Namecheap account. |
-| **Whitelisted Client IP** | ✅ | The server IP address whitelisted in Namecheap API settings. |
-| **Sandbox Mode** | | Enable to connect to `api.sandbox.namecheap.com` for testing. Keep disabled in production. |
-| **Enable Free WHOIS Privacy** | | Automatically passes `AddFreeWhoisguard=yes` and `WGEnabled=yes` during eligible registrations (enabled by default). |
-| **Default Nameservers (Optional)** | | One nameserver per line. Used during registration if the client does not specify custom nameservers (requires at least 2 entries). |
-
-Click **Test Connection** to verify credentials and IP whitelisting via `namecheap.users.getBalances`.
+1. Navigate to **Admin Area** > **Plugins** > **Registrars**.
+2. Create a new instance and choose **Namecheap**.
+3. Fill in your configuration:
+   - **API User**: Your Namecheap API username.
+   - **API Key**: Your Namecheap API key.
+   - **Account Username (Optional)**: Leave blank to use the same username as **API User**.
+   - **Whitelisted Client IP**: The server IP address you whitelisted in Namecheap.
+   - **Sandbox Mode**: Turn on for testing, and keep off for live orders.
+   - **Default Nameservers (Optional)**: Enter one nameserver per line (at least 2) if you want new domains to use custom default nameservers. Leave blank to use Namecheap's defaults.
+4. Click **Test Connection** to confirm everything works.
 
 ## Features
 
-- **Automated Lifecycle**: Registers domains for the exact purchased duration (`years`), initiates transfers with the client's EPP code, and processes renewals automatically when invoices are paid.
-- **Pre-Cart Validation (`ValidatesBeforeCart`)**: Checks real-time availability before adding to cart, blocks already-registered and premium domains on flat TLD pricing, and validates EPP codes and registration status on transfers.
-- **Strict Contact Validation**: Reads registrant details from the client's billing profile (`first_name`, `last_name`, `email`, address, city, state, postal code, 2-letter ISO country, and phone normalized to Namecheap's `+{country_code}.{digits}` EPP format). Fails fast with a clear error message if required billing details are missing.
-- **Multi-Part TLD Support**: Splits SLD and TLD accurately for extensions such as `co.id`, `com.au`, and `co.uk`.
-- **Transfer & Expiry Sync**: `syncStatus()` checks `namecheap.domains.transfer.getStatus` for `pending_transfer` orders and parses Namecheap's `MM/DD/YYYY` expiration dates cleanly.
-- **Client Area Actions**:
-  - Toggle **WHOIS Privacy** via `namecheap.whoisguard.enable` / `disable`.
-  - Toggle **Registrar Lock** via `namecheap.domains.setRegistrarLock`.
-  - **Request EPP Code** notice (Namecheap does not expose EPP codes directly over its API).
-- **Bulk TLD Pricing Sync (`SyncsTldPricing`)**: Import and update 1-year wholesale pricing across currencies from **Admin Area → TLDs → Sync Pricing** with markup, rounding, and preview controls.
+- **Automated Orders & Renewals**: Registers, transfers, and renews domains automatically once invoices are paid.
+- **Availability Check Before Checkout**: Checks whether a domain is available (and blocks unavailable or unsupported premium domains) before a client adds it to the cart.
+- **TLD Pricing Sync**: Import and update domain prices in bulk from **Admin Area** > **TLDs** > **Sync Pricing**.
+- **Client Domain Management**:
+  - Manage up to 5 **Nameservers** or reset back to Namecheap defaults with **Use Default Nameservers**.
+  - Manage **DNS Records** and **URL Forwarding** *(requires using Namecheap default nameservers)*.
+  - Register and manage **Child Nameservers** (private glue records, works with custom nameservers too).
+  - View **WHOIS** status, dates, nameservers, and contact details.
+  - Toggle **WHOIS Privacy** and **Registrar Lock**.
 
-::: tip Note on Production Logs
-All API requests are sent via `POST` form payloads, and sensitive values (`ApiKey`, `ApiUser`, `UserName`, `EPPCode`, and client contact PII) are automatically redacted from logs and error messages.
+::: info Good to Know
+- Namecheap does not provide EPP/authorization codes automatically; clients who need to transfer a domain out should request it via support.
+- To manage **DNS Records** or **Forwarding** in Billmora for a domain using custom nameservers (such as Cloudflare), switch back to **Use Default Nameservers** on the **Nameservers** tab first.
 :::

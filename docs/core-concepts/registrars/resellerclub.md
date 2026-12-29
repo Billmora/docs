@@ -1,50 +1,42 @@
 ---
 title: ResellerClub
-description: Guide to configuring and using the built-in ResellerClub (LogicBoxes) domain registrar plugin in Billmora.
+description: Guide to configuring and using the built-in ResellerClub domain registrar in Billmora.
 ---
 
 # ResellerClub
 
-**ResellerClub** is a built-in automated registrar plugin that connects Billmora to the ResellerClub (LogicBoxes) HTTP API v1 for real-time domain checks, registrations, transfers, renewals, suspension/unsuspension, nameserver management, WHOIS privacy, transfer locks, EPP code retrieval, and bulk TLD pricing sync.
+The **ResellerClub** integration automates domain registration, transfers, renewals, and everyday domain management directly from Billmora.
 
 ## Prerequisites
 
-1. A ResellerClub account (or ResellerClub Demo/Sandbox account for testing) with API access enabled under **Settings → PRO-SUITE → API Settings → API Key** in your Reseller Control Panel.
+1. A ResellerClub account (or Demo/Sandbox account for testing) with an API Key from **Settings → PRO-SUITE → API Settings → API Key**.
 2. Your Billmora server's outbound IP address added to the **Whitelisted IPs** list under **Settings → PRO-SUITE → API Settings**.
-3. Sufficient account balance (advance account funds) for domain registrations, transfers, and renewals.
+3. Sufficient account balance to cover domain orders and renewals.
 
-## Configuration
+## Setting Up ResellerClub in Billmora
 
-Go to **Admin Area → Plugins → Registrars**, create a new instance using the **ResellerClub** provider, and configure:
-
-| Field | Required | Description |
-| :--- | :---: | :--- |
-| **Reseller ID (auth-userid)** | ✅ | Your ResellerClub / LogicBoxes Reseller ID. |
-| **API Key** | ✅ | Your API Key generated under **Settings → PRO-SUITE → API Settings → API Key** in the ResellerClub Control Panel. |
-| **Sandbox / Test Mode** | | Enable to connect to `https://test.httpapi.com/api` for testing. Keep disabled in production (`https://httpapi.com/api`). |
-| **Enable Privacy Protection on Order** | | Requests WHOIS privacy protection on eligible registrations and transfers (disabled by default). |
-| **Default Nameservers (Optional)** | | One nameserver per line (at least 2 entries). Used during registration if the client does not specify custom nameservers. |
-
-Click **Test Connection** to verify credentials and IP whitelisting via `GET /resellers/details.json`.
+1. Navigate to **Admin Area** > **Plugins** > **Registrars**.
+2. Create a new instance and choose **ResellerClub**.
+3. Fill in your configuration:
+   - **Reseller ID**: Your ResellerClub account ID.
+   - **API Key**: The API Key generated in your ResellerClub Control Panel.
+   - **Sandbox / Test Mode**: Turn on for testing, and keep off for live orders.
+   - **Default Nameservers (Optional)**: Enter one nameserver per line (at least 2). Required if you do not set global default nameservers in **Settings → General → Domain**.
+4. Click **Test Connection** to confirm everything works.
 
 ## Features
 
-- **Automated Lifecycle**: Registers domains via `/domains/register.json`, initiates transfers via `/domains/transfer.json`, renews via `/domains/renew.json`, and suspends/unsuspends orders via `/orders/suspend.json` and `/orders/unsuspend.json`.
-- **Pre-Cart Validation (`ValidatesBeforeCart`)**: Checks real-time availability via `/domains/available.json` before adding to cart, blocks unavailable/already-registered domains on registration, and validates EPP code presence/length and registration status on transfers.
-- **Customer & Contact Sync**: Automatically resolves an existing ResellerClub customer by email (`/customers/details.json`) or creates one (`/customers/signup.json`), and resolves or creates the default registrant contact (`/contacts/default.json` / `/contacts/add.json`). Fails fast with a clear error message if required client billing fields are missing.
-- **Phone Formatting**: Normalizes the client's phone number into LogicBoxes' `[phone-cc, phone]` format using the 2-letter ISO country code (or international `+{cc}.{digits}` format).
-- **Repeated Nameserver Parameters**: Serializes `ns` parameters using repeated keys (`ns=ns1&ns=ns2`) as required by the LogicBoxes HTTP API.
-- **Status & Expiry Sync**: `syncStatus()` fetches `/domains/details.json` (`options=All`) to sync order status, UTC expiry timestamp (`endtime`), transfer lock state, WHOIS privacy flag, and nameservers.
-- **Client Area Actions**:
-  - Toggle **Domain Transfer Lock** via `/domains/enable-theft-protection.json` / `/domains/disable-theft-protection.json`.
-  - Toggle **WHOIS Privacy** via `/domains/modify-privacy-protection.json`.
-  - **View EPP Code** (`domsecret`) via `/domains/details.json` (`options=OrderDetails`).
-- **Bulk TLD Pricing Sync (`SyncsTldPricing`)**: Import and update 1-year wholesale pricing across currencies from **Admin Area → TLDs → Sync Pricing** using `/resellers/details.json`, `/products/category-keys-mapping.json`, and `/products/reseller-cost-price.json` (`addnewdomain`, `addtransferdomain`, and `renewdomain`). Empty groups, wildcard entries (e.g., `*.name`), and sandbox demo keys (`personalizeddemo`, `demo*`) are skipped automatically.
+- **Automated Orders & Renewals**: Registers, transfers, renews, suspends, and unsuspends domains automatically as invoices and account statuses change.
+- **Availability Check Before Checkout**: Checks domain availability before clients add a domain to the cart.
+- **Automatic Customer Sync**: Reuses or creates the client's contact profile using their Billmora billing details.
+- **TLD Pricing Sync**: Import and update domain prices in bulk from **Admin Area** > **TLDs** > **Sync Pricing**.
+- **Client Domain Management**:
+  - Manage up to 5 **Nameservers** or reset to your configured defaults with **Use Default Nameservers**.
+  - Manage **DNS Records** and **Domain Forwarding**.
+  - Register and manage **Child Nameservers** (private glue records).
+  - View **WHOIS** status, dates, nameservers, and contact details.
+  - Toggle **Domain Transfer Lock** and view the domain **EPP Code**.
 
-::: tip Note on Production Logs & Security
-Sensitive credentials and PII (`api-key`, `auth-userid`, `auth-password`, `passwd`, `auth-code`, `domsecret`, `email`, `username`, `phone`, `address-line-1`, and `address-line-2`) are automatically redacted from logs and error messages.
-:::
-
-::: warning Cloudflare WAF Blocks
-If your server receives an `HTTP 403` blocked by Cloudflare before reaching the ResellerClub API, verify your server's outbound IP network or contact ResellerClub support.
+::: tip Default Nameservers Requirement
+When registering a new domain with ResellerClub, at least 2 nameservers must be configured either in the plugin's **Default Nameservers** field or in **Admin Area** > **Settings** > **General** > **Domain**.
 :::
