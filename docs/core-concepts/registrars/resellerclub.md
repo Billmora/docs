@@ -9,8 +9,8 @@ description: Guide to configuring and using the built-in ResellerClub (LogicBoxe
 
 ## Prerequisites
 
-1. A ResellerClub account (or ResellerClub Demo/Sandbox account for testing) with API access enabled under **Settings → API** in your Reseller Control Panel.
-2. Your Billmora server's outbound IP address added to the **Whitelisted IPs** list under **Settings → API**.
+1. A ResellerClub account (or ResellerClub Demo/Sandbox account for testing) with API access enabled under **Settings → PRO-SUITE → API Settings → API Key** in your Reseller Control Panel.
+2. Your Billmora server's outbound IP address added to the **Whitelisted IPs** list under **Settings → PRO-SUITE → API Settings**.
 3. Sufficient account balance (advance account funds) for domain registrations, transfers, and renewals.
 
 ## Configuration
@@ -20,7 +20,7 @@ Go to **Admin Area → Plugins → Registrars**, create a new instance using the
 | Field | Required | Description |
 | :--- | :---: | :--- |
 | **Reseller ID (auth-userid)** | ✅ | Your ResellerClub / LogicBoxes Reseller ID. |
-| **API Key** | ✅ | Your API Key generated under **Settings → API** in the ResellerClub Control Panel. |
+| **API Key** | ✅ | Your API Key generated under **Settings → PRO-SUITE → API Settings → API Key** in the ResellerClub Control Panel. |
 | **Sandbox / Test Mode** | | Enable to connect to `https://test.httpapi.com/api` for testing. Keep disabled in production (`https://httpapi.com/api`). |
 | **Enable Privacy Protection on Order** | | Requests WHOIS privacy protection on eligible registrations and transfers (disabled by default). |
 | **Default Nameservers (Optional)** | | One nameserver per line (at least 2 entries). Used during registration if the client does not specify custom nameservers. |
