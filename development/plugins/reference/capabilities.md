@@ -221,6 +221,11 @@ Billmora exposes optional, type-safe capabilities under `App\Contracts\{Type}\` 
 | **Provisioning** | `App\Contracts\Provisioning\ValidatesBeforeCart` | `validateBeforeCart(ServiceCheckoutContext $context): ?string` | Validate service checkout input, merged variant config, and stock before adding to cart. |
 | **Registrar** | `App\Contracts\Registrar\ValidatesBeforeCart` | `validateBeforeCart(DomainCheckoutContext $context): ?string` | Validate domain availability, premium status, or EPP code before adding to cart. |
 | **Registrar** | `App\Contracts\Registrar\SyncsTldPricing` | `getTldPricing(): array` | Expose 1-year wholesale TLD pricing for **Admin > TLDs > Sync Pricing**. |
+| **Registrar** | `App\Contracts\Registrar\ManagesDns` | `getDnsRecords` / `addDnsRecord` / `updateDnsRecord` / `deleteDnsRecord` | Enable the client **DNS Management** workspace (`/registrants/{number}/dns`). |
+| **Registrar** | `App\Contracts\Registrar\ManagesForwarding` | `getForwardings` / `setForwarding` / `deleteForwarding` | Enable the client **Forwarding** workspace (`/registrants/{number}/forwarding`). |
+| **Registrar** | `App\Contracts\Registrar\ManagesChildNameservers` | `getChildNameservers` / `addChildNameserver` / `updateChildNameserver` / `deleteChildNameserver` | Enable the client **Child Nameservers** workspace (`/registrants/{number}/child-nameservers`). |
+| **Registrar** | `App\Contracts\Registrar\UsesDefaultNameservers` | `setDefaultNameservers(Registrant $registrant): array` | Show the **Use Default Nameservers** button on the client **Nameservers** workspace. |
+| **Registrar** | `App\Contracts\Registrar\ViewsWhois` | `getWhois(Registrant $registrant): array` | Enable the client **WHOIS** workspace (`/registrants/{number}/whois`). |
 | **Gateway** | `App\Contracts\Gateway\RefundableGateway` | `refund(string $invoiceNumber, float $amount, string $currency): bool` | Process refunds back to the customer's payment method. |
 | **Gateway** | `App\Contracts\Gateway\RecurringGateway` | `capture(...)` / `cancelSubscription(...)` | Handle recurring billing captures and subscription cancellations. |
 
