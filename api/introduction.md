@@ -69,11 +69,11 @@ _(Note: You can also input this token directly in the **Interactive Reference** 
 Endpoints that return multiple records (like `/api/v1/orders` or `/api/v1/invoices`) use standard pagination. You can control the pages using query parameters:
 
 - `?page=2` (Navigate to a specific page)
-- `?per_page=50` (Change the number of records per page)
+- `?per_page=50` (Change the number of records per page, clamped between `1` and `100`)
 
 ## Rate Limiting
 
-To maintain stability, the Billmora API implements Rate Limiting. By default, you are allowed to make a maximum of **60 requests per minute**. If you exceed this limit, the API will return a `429 Too Many Requests` status code.
+To maintain stability, the Billmora API implements Rate Limiting. By default, authenticated `/api/v1/*` requests allow a maximum of **60 requests per minute** per token (configurable per token in Admin Settings). The public `POST /api/domains/check` endpoint is rate limited to **30 requests per minute**. If you exceed this limit, the API will return a `429 Too Many Requests` status code.
 
 ---
 

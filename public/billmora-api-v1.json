@@ -1,5 +1,5 @@
 {
-    "openapi": "3.1.0",
+    "openapi": "3.1.2",
     "info": {
         "title": "Billmora",
         "version": "1.0.0"
@@ -99,6 +99,53 @@
                                             "required": [
                                                 "message"
                                             ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Invoice already paid."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "error": {
+                                                    "type": "string",
+                                                    "const": "Payment amount does not match invoice total."
+                                                }
+                                            },
+                                            "required": [
+                                                "error"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "error": {
+                                                    "type": "string",
+                                                    "const": "Invalid signature or webhook processing failed."
+                                                }
+                                            },
+                                            "required": [
+                                                "error"
+                                            ]
                                         }
                                     ]
                                 }
@@ -107,25 +154,6 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "400": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "error": {
-                                            "type": "string",
-                                            "const": "Invalid signature or webhook processing failed."
-                                        }
-                                    },
-                                    "required": [
-                                        "error"
-                                    ]
-                                }
-                            }
-                        }
                     }
                 },
                 "security": []
@@ -137,16 +165,6 @@
                 "summary": "Display a paginated listing of catalogs",
                 "tags": [
                     "Catalogs"
-                ],
-                "parameters": [
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "default": 15
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -311,17 +329,11 @@
                                         "maxLength": 255
                                     },
                                     "slug": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
+                                        "type": "string",
                                         "maxLength": 255
                                     },
                                     "description": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
+                                        "type": "string"
                                     },
                                     "icon": {
                                         "type": [
@@ -337,7 +349,8 @@
                                         ],
                                         "enum": [
                                             "visible",
-                                            "hidden"
+                                            "hidden",
+                                            null
                                         ]
                                     },
                                     "sort_order": {
@@ -348,14 +361,16 @@
                                     }
                                 },
                                 "required": [
-                                    "name"
+                                    "name",
+                                    "slug",
+                                    "description"
                                 ]
                             }
                         }
                     }
                 },
                 "responses": {
-                    "201": {
+                    "200": {
                         "description": "`CatalogResource`",
                         "content": {
                             "application/json": {
@@ -409,7 +424,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/CatalogResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/CatalogResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "packages"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -455,17 +480,11 @@
                                         "maxLength": 255
                                     },
                                     "slug": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
+                                        "type": "string",
                                         "maxLength": 255
                                     },
                                     "description": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
+                                        "type": "string"
                                     },
                                     "icon": {
                                         "type": [
@@ -559,6 +578,799 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Cannot delete catalog that has associated packages."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/coupons": {
+            "get": {
+                "operationId": "v1.coupons.index",
+                "summary": "Display a paginated listing of coupons",
+                "tags": [
+                    "Coupons"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `CouponResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CouponResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "links": {
+                                                    "type": "array",
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "links",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.coupons.store",
+                "summary": "Store a newly created coupon",
+                "tags": [
+                    "Coupons"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z0-9]+$",
+                                        "maxLength": 255
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "percentage",
+                                            "fixed_amount"
+                                        ]
+                                    },
+                                    "value": {
+                                        "type": "number",
+                                        "minimum": 0
+                                    },
+                                    "billing_cycles": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "tld_cycles": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "pattern": "^[0-9]+ Year(s)?$"
+                                        }
+                                    },
+                                    "max_uses": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1
+                                    },
+                                    "max_uses_per_user": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1
+                                    },
+                                    "client_restriction": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "new_client",
+                                            "existing_client",
+                                            null
+                                        ]
+                                    },
+                                    "start_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "expires_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "package_ids": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "tld_ids": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "code",
+                                    "type",
+                                    "value"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`CouponResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/CouponResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "packages",
+                                                        "tlds"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/coupons/{coupon}": {
+            "get": {
+                "operationId": "v1.coupons.show",
+                "summary": "Display the specified coupon",
+                "tags": [
+                    "Coupons"
+                ],
+                "parameters": [
+                    {
+                        "name": "coupon",
+                        "in": "path",
+                        "required": true,
+                        "description": "The coupon ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CouponResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/CouponResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "packages",
+                                                        "tlds"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.coupons.update",
+                "summary": "Update the specified coupon",
+                "tags": [
+                    "Coupons"
+                ],
+                "parameters": [
+                    {
+                        "name": "coupon",
+                        "in": "path",
+                        "required": true,
+                        "description": "The coupon ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z0-9]+$",
+                                        "maxLength": 255
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "percentage",
+                                            "fixed_amount"
+                                        ]
+                                    },
+                                    "value": {
+                                        "type": "number",
+                                        "minimum": 0
+                                    },
+                                    "billing_cycles": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "enum": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "tld_cycles": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "pattern": "^[0-9]+ Year(s)?$"
+                                        }
+                                    },
+                                    "max_uses": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1
+                                    },
+                                    "max_uses_per_user": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 1
+                                    },
+                                    "client_restriction": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "new_client",
+                                            "existing_client",
+                                            null
+                                        ]
+                                    },
+                                    "start_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "expires_at": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
+                                    "package_ids": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "tld_ids": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CouponResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/CouponResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "packages",
+                                                        "tlds"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.coupons.delete",
+                "summary": "Remove the specified coupon",
+                "tags": [
+                    "Coupons"
+                ],
+                "parameters": [
+                    {
+                        "name": "coupon",
+                        "in": "path",
+                        "required": true,
+                        "description": "The coupon ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Coupon deleted successfully."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/currencies": {
+            "get": {
+                "operationId": "v1.currencies.index",
+                "summary": "Display a paginated listing of currencies",
+                "tags": [
+                    "Currencies"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `CurrencyResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CurrencyResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "links": {
+                                                    "type": "array",
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "links",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/currencies/{currency}": {
+            "get": {
+                "operationId": "v1.currencies.show",
+                "summary": "Display the specified currency",
+                "tags": [
+                    "Currencies"
+                ],
+                "parameters": [
+                    {
+                        "name": "currency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The currency ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CurrencyResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CurrencyResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
                     },
@@ -606,23 +1418,15 @@
                                             "type": "string"
                                         },
                                         "available": {
-                                            "anyOf": [
-                                                {
-                                                    "type": "string"
-                                                },
-                                                {
-                                                    "type": "boolean"
-                                                }
+                                            "type": [
+                                                "string",
+                                                "boolean"
                                             ]
                                         },
                                         "premium": {
-                                            "anyOf": [
-                                                {
-                                                    "type": "string"
-                                                },
-                                                {
-                                                    "type": "boolean"
-                                                }
+                                            "type": [
+                                                "string",
+                                                "boolean"
                                             ]
                                         },
                                         "price": {
@@ -656,6 +1460,25 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 },
                 "security": []
@@ -667,16 +1490,6 @@
                 "summary": "Display a paginated listing of invoices",
                 "tags": [
                     "Invoices"
-                ],
-                "parameters": [
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "default": 15
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -852,25 +1665,19 @@
                                             "unpaid",
                                             "paid",
                                             "cancelled",
-                                            "refunded"
+                                            "refunded",
+                                            null
                                         ]
                                     },
                                     "currency": {
                                         "type": [
                                             "string",
                                             "null"
-                                        ],
-                                        "maxLength": 10
+                                        ]
                                     },
                                     "notes": {
                                         "type": [
                                             "string",
-                                            "null"
-                                        ]
-                                    },
-                                    "send_email": {
-                                        "type": [
-                                            "boolean",
                                             "null"
                                         ]
                                     },
@@ -898,6 +1705,12 @@
                                             ]
                                         },
                                         "minItems": 1
+                                    },
+                                    "send_email": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -910,7 +1723,7 @@
                     }
                 },
                 "responses": {
-                    "201": {
+                    "200": {
                         "description": "`InvoiceResource`",
                         "content": {
                             "application/json": {
@@ -964,7 +1777,18 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/InvoiceResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/InvoiceResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "items"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -1038,7 +1862,18 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/InvoiceResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/InvoiceResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "items"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -1105,22 +1940,96 @@
                 }
             }
         },
+        "/v1/invoices/{invoice}/refund": {
+            "post": {
+                "operationId": "v1.invoices.refund",
+                "summary": "Issue a gateway or manual refund for the specified invoice",
+                "tags": [
+                    "Invoices"
+                ],
+                "parameters": [
+                    {
+                        "name": "invoice",
+                        "in": "path",
+                        "required": true,
+                        "description": "The invoice ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "refund_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "gateway",
+                                            "manual"
+                                        ]
+                                    },
+                                    "refund_amount": {
+                                        "type": "number",
+                                        "minimum": 0.01,
+                                        "maximum": 0
+                                    },
+                                    "refund_reference": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "refund_type",
+                                    "refund_amount"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`TransactionResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TransactionResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/orders": {
             "get": {
                 "operationId": "v1.orders.index",
                 "summary": "Display a paginated listing of orders",
                 "tags": [
                     "Orders"
-                ],
-                "parameters": [
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "default": 15
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -1426,7 +2335,21 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/OrderResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "items",
+                                                        "services",
+                                                        "registrants",
+                                                        "invoices"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -1475,7 +2398,21 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/OrderResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/OrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "items",
+                                                        "services",
+                                                        "registrants",
+                                                        "invoices"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -1617,16 +2554,6 @@
                 "summary": "Display a paginated listing of packages",
                 "tags": [
                     "Packages"
-                ],
-                "parameters": [
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "default": 15
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -1791,17 +2718,11 @@
                                         "maxLength": 255
                                     },
                                     "slug": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
+                                        "type": "string",
                                         "maxLength": 255
                                     },
                                     "description": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
+                                        "type": "string"
                                     },
                                     "catalog_id": {
                                         "type": "integer"
@@ -1813,7 +2734,8 @@
                                         ],
                                         "enum": [
                                             "visible",
-                                            "hidden"
+                                            "hidden",
+                                            null
                                         ]
                                     },
                                     "icon": {
@@ -1850,7 +2772,8 @@
                                         ],
                                         "enum": [
                                             "single",
-                                            "multiple"
+                                            "multiple",
+                                            null
                                         ]
                                     },
                                     "prorata_day": {
@@ -1899,6 +2822,8 @@
                                 },
                                 "required": [
                                     "name",
+                                    "slug",
+                                    "description",
                                     "catalog_id"
                                 ]
                             }
@@ -1906,7 +2831,7 @@
                     }
                 },
                 "responses": {
-                    "201": {
+                    "200": {
                         "description": "`PackageResource`",
                         "content": {
                             "application/json": {
@@ -1960,7 +2885,19 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PackageResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PackageResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "catalog",
+                                                        "prices",
+                                                        "variants"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -2006,17 +2943,11 @@
                                         "maxLength": 255
                                     },
                                     "slug": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
+                                        "type": "string",
                                         "maxLength": 255
                                     },
                                     "description": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ]
+                                        "type": "string"
                                     },
                                     "catalog_id": {
                                         "type": "integer"
@@ -2062,7 +2993,8 @@
                                         ],
                                         "enum": [
                                             "single",
-                                            "multiple"
+                                            "multiple",
+                                            null
                                         ]
                                     },
                                     "prorata_day": {
@@ -2122,7 +3054,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/PackageResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PackageResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "catalog"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -2180,6 +3122,25 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Cannot delete package that has associated services."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
                     },
@@ -2196,152 +3157,13 @@
                 "tags": [
                     "Registrants"
                 ],
-                "parameters": [
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "default": 15
-                        }
-                    }
-                ],
                 "responses": {
                     "200": {
-                        "description": "Paginated set of `RegistrantResource`",
+                        "description": "",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/RegistrantResource"
-                                            }
-                                        },
-                                        "links": {
-                                            "type": "object",
-                                            "properties": {
-                                                "first": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "last": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "prev": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "next": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                }
-                                            },
-                                            "required": [
-                                                "first",
-                                                "last",
-                                                "prev",
-                                                "next"
-                                            ]
-                                        },
-                                        "meta": {
-                                            "type": "object",
-                                            "properties": {
-                                                "current_page": {
-                                                    "type": "integer",
-                                                    "minimum": 1
-                                                },
-                                                "from": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ],
-                                                    "minimum": 1
-                                                },
-                                                "last_page": {
-                                                    "type": "integer",
-                                                    "minimum": 1
-                                                },
-                                                "links": {
-                                                    "type": "array",
-                                                    "description": "Generated paginator links.",
-                                                    "items": {
-                                                        "type": "object",
-                                                        "properties": {
-                                                            "url": {
-                                                                "type": [
-                                                                    "string",
-                                                                    "null"
-                                                                ]
-                                                            },
-                                                            "label": {
-                                                                "type": "string"
-                                                            },
-                                                            "active": {
-                                                                "type": "boolean"
-                                                            }
-                                                        },
-                                                        "required": [
-                                                            "url",
-                                                            "label",
-                                                            "active"
-                                                        ]
-                                                    }
-                                                },
-                                                "path": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ],
-                                                    "description": "Base path for paginator generated URLs."
-                                                },
-                                                "per_page": {
-                                                    "type": "integer",
-                                                    "description": "Number of items shown per page.",
-                                                    "minimum": 0
-                                                },
-                                                "to": {
-                                                    "type": [
-                                                        "integer",
-                                                        "null"
-                                                    ],
-                                                    "description": "Number of the last item in the slice.",
-                                                    "minimum": 1
-                                                },
-                                                "total": {
-                                                    "type": "integer",
-                                                    "description": "Total number of items being paginated.",
-                                                    "minimum": 0
-                                                }
-                                            },
-                                            "required": [
-                                                "current_page",
-                                                "from",
-                                                "last_page",
-                                                "links",
-                                                "path",
-                                                "per_page",
-                                                "to",
-                                                "total"
-                                            ]
-                                        }
-                                    },
-                                    "required": [
-                                        "data",
-                                        "links",
-                                        "meta"
-                                    ]
+                                    "type": "object"
                                 }
                             }
                         }
@@ -2379,7 +3201,18 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/RegistrantResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/RegistrantResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "tld"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -2399,7 +3232,7 @@
             },
             "put": {
                 "operationId": "v1.registrants.update",
-                "summary": "Update the specified registrant (nameservers, auto-renew, status)",
+                "summary": "Update the specified registrant (nameservers, status)",
                 "tags": [
                     "Registrants"
                 ],
@@ -2424,15 +3257,15 @@
                                         "type": "string",
                                         "enum": [
                                             "pending",
-                                            "pending_transfer",
                                             "active",
-                                            "suspended",
                                             "expired",
-                                            "cancelled"
+                                            "suspended",
+                                            "pending_transfer",
+                                            "transferred_away",
+                                            "cancelled",
+                                            "redemption",
+                                            "terminated"
                                         ]
-                                    },
-                                    "auto_renew": {
-                                        "type": "boolean"
                                     },
                                     "nameservers": {
                                         "type": "array",
@@ -2460,7 +3293,18 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/RegistrantResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/RegistrantResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "tld"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -2527,22 +3371,169 @@
                 }
             }
         },
+        "/v1/registrants/{registrant}/whois": {
+            "get": {
+                "operationId": "v1.registrants.whois",
+                "summary": "Fetch WHOIS information for the specified registrant if supported by its registrar",
+                "tags": [
+                    "Registrants"
+                ],
+                "parameters": [
+                    {
+                        "name": "registrant",
+                        "in": "path",
+                        "required": true,
+                        "description": "The registrant ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "422": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Failed to retrieve WHOIS information."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "WHOIS lookup is not supported by this registrar."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/registrants/{registrant}/sync": {
+            "post": {
+                "operationId": "v1.registrants.sync",
+                "summary": "Synchronize the specified registrant status with its registrar plugin",
+                "tags": [
+                    "Registrants"
+                ],
+                "parameters": [
+                    {
+                        "name": "registrant",
+                        "in": "path",
+                        "required": true,
+                        "description": "The registrant ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "422": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Failed to synchronize registrant status."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "`RegistrantResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/RegistrantResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "tld"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/services": {
             "get": {
                 "operationId": "v1.services.index",
                 "summary": "Display a paginated listing of services",
                 "tags": [
                     "Services"
-                ],
-                "parameters": [
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "default": 15
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -2717,7 +3708,19 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/ServiceResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/ServiceResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "package",
+                                                        "scalings"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -2814,7 +3817,19 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/ServiceResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/ServiceResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "package",
+                                                        "scalings"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -2881,22 +3896,211 @@
                 }
             }
         },
+        "/v1/taxes": {
+            "get": {
+                "operationId": "v1.taxes.index",
+                "summary": "Display a paginated listing of tax rules",
+                "tags": [
+                    "Taxes"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `TaxResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/TaxResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "links": {
+                                                    "type": "array",
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "links",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/taxes/{tax}": {
+            "get": {
+                "operationId": "v1.taxes.show",
+                "summary": "Display the specified tax rule",
+                "tags": [
+                    "Taxes"
+                ],
+                "parameters": [
+                    {
+                        "name": "tax",
+                        "in": "path",
+                        "required": true,
+                        "description": "The tax ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TaxResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TaxResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/tickets": {
             "get": {
                 "operationId": "v1.tickets.index",
                 "summary": "Display a paginated listing of tickets",
                 "tags": [
                     "Tickets"
-                ],
-                "parameters": [
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "default": 15
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -3071,6 +4275,7 @@
                                         "type": "string",
                                         "enum": [
                                             "low",
+                                            "normal",
                                             "medium",
                                             "high"
                                         ]
@@ -3091,7 +4296,7 @@
                     }
                 },
                 "responses": {
-                    "201": {
+                    "200": {
                         "description": "`TicketResource`",
                         "content": {
                             "application/json": {
@@ -3145,7 +4350,18 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/TicketResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TicketResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "messages"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -3191,14 +4407,17 @@
                                         "enum": [
                                             "open",
                                             "answered",
-                                            "customer-reply",
-                                            "closed"
+                                            "replied",
+                                            "closed",
+                                            "on_hold",
+                                            "in_progress"
                                         ]
                                     },
                                     "priority": {
                                         "type": "string",
                                         "enum": [
                                             "low",
+                                            "normal",
                                             "medium",
                                             "high"
                                         ]
@@ -3227,7 +4446,18 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/TicketResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TicketResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "messages"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -3294,6 +4524,90 @@
                 }
             }
         },
+        "/v1/tickets/{ticket}/messages": {
+            "post": {
+                "operationId": "v1.tickets.reply",
+                "summary": "Post a reply message to the specified ticket",
+                "tags": [
+                    "Tickets"
+                ],
+                "parameters": [
+                    {
+                        "name": "ticket",
+                        "in": "path",
+                        "required": true,
+                        "description": "The ticket ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "user_id": {
+                                        "type": "integer"
+                                    },
+                                    "message": {
+                                        "type": "string"
+                                    },
+                                    "is_staff_reply": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "user_id",
+                                    "message"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`TicketMessageResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TicketMessageResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/tlds": {
             "get": {
                 "operationId": "v1.tlds.index",
@@ -3301,19 +4615,397 @@
                 "tags": [
                     "Tlds"
                 ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.tlds.store",
+                "summary": "Store a newly created TLD",
+                "tags": [
+                    "Tlds"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tld": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "visible",
+                                            "hidden"
+                                        ]
+                                    },
+                                    "plugin_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "min_years": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "max_years": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "sort_order": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "tld",
+                                    "status",
+                                    "min_years",
+                                    "max_years"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`TldResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TldResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/tlds/{tld}": {
+            "get": {
+                "operationId": "v1.tlds.show",
+                "summary": "Display the specified TLD",
+                "tags": [
+                    "Tlds"
+                ],
                 "parameters": [
                     {
-                        "name": "per_page",
-                        "in": "query",
+                        "name": "tld",
+                        "in": "path",
+                        "required": true,
+                        "description": "The tld ID",
                         "schema": {
-                            "type": "string",
-                            "default": 15
+                            "type": "integer"
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Paginated set of `TldResource`",
+                        "description": "`TldResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TldResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "prices"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "v1.tlds.update",
+                "summary": "Update the specified TLD",
+                "tags": [
+                    "Tlds"
+                ],
+                "parameters": [
+                    {
+                        "name": "tld",
+                        "in": "path",
+                        "required": true,
+                        "description": "The tld ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tld": {
+                                        "type": "string",
+                                        "maxLength": 20
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "visible",
+                                            "hidden"
+                                        ]
+                                    },
+                                    "plugin_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    },
+                                    "min_years": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "max_years": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "sort_order": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`TldResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TldResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "prices"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.tlds.delete",
+                "summary": "Remove the specified TLD",
+                "tags": [
+                    "Tlds"
+                ],
+                "parameters": [
+                    {
+                        "name": "tld",
+                        "in": "path",
+                        "required": true,
+                        "description": "The tld ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "TLD deleted successfully."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/tlds/{tld}/prices": {
+            "put": {
+                "operationId": "v1.tlds.prices.upsert",
+                "summary": "Create or update pricing for a specific currency on the specified TLD",
+                "tags": [
+                    "Tlds"
+                ],
+                "parameters": [
+                    {
+                        "name": "tld",
+                        "in": "path",
+                        "required": true,
+                        "description": "The tld ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "currency": {
+                                        "type": "string"
+                                    },
+                                    "register_price": {
+                                        "type": "number",
+                                        "minimum": 0
+                                    },
+                                    "transfer_price": {
+                                        "type": "number",
+                                        "minimum": 0
+                                    },
+                                    "renew_price": {
+                                        "type": "number",
+                                        "minimum": 0
+                                    }
+                                },
+                                "required": [
+                                    "currency",
+                                    "register_price",
+                                    "transfer_price",
+                                    "renew_price"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`TldPriceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TldPriceResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/transactions": {
+            "get": {
+                "operationId": "v1.transactions.index",
+                "summary": "Display a paginated listing of transactions",
+                "tags": [
+                    "Transactions"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `TransactionResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3322,7 +5014,7 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/TldResource"
+                                                "$ref": "#/components/schemas/TransactionResource"
                                             }
                                         },
                                         "links": {
@@ -3457,10 +5149,10 @@
                 }
             },
             "post": {
-                "operationId": "v1.tlds.store",
-                "summary": "Store a newly created TLD",
+                "operationId": "v1.transactions.store",
+                "summary": "Store a newly created manual transaction.\nNegative amounts are disallowed here and must be issued via the invoice refund endpoint",
                 "tags": [
-                    "Tlds"
+                    "Transactions"
                 ],
                 "requestBody": {
                     "required": true,
@@ -3469,16 +5161,11 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
-                                    "tld": {
-                                        "type": "string",
-                                        "maxLength": 20
+                                    "user_id": {
+                                        "type": "integer"
                                     },
-                                    "status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "visible",
-                                            "hidden"
-                                        ]
+                                    "invoice_id": {
+                                        "type": "integer"
                                     },
                                     "plugin_id": {
                                         "type": [
@@ -3486,26 +5173,32 @@
                                             "null"
                                         ]
                                     },
-                                    "min_years": {
-                                        "type": "integer",
-                                        "minimum": 1
-                                    },
-                                    "max_years": {
-                                        "type": "integer",
-                                        "minimum": 1
-                                    },
-                                    "sort_order": {
+                                    "reference": {
                                         "type": [
-                                            "integer",
+                                            "string",
                                             "null"
-                                        ]
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "amount": {
+                                        "type": "number",
+                                        "minimum": 0.01
+                                    },
+                                    "fee": {
+                                        "type": "number",
+                                        "minimum": 0
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "maxLength": 1000
                                     }
                                 },
                                 "required": [
-                                    "tld",
-                                    "status",
-                                    "min_years",
-                                    "max_years"
+                                    "user_id",
+                                    "invoice_id",
+                                    "amount",
+                                    "fee",
+                                    "description"
                                 ]
                             }
                         }
@@ -3513,14 +5206,25 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "`TldResource`",
+                        "description": "`TransactionResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/TldResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransactionResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "invoice"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -3539,19 +5243,19 @@
                 }
             }
         },
-        "/v1/tlds/{tld}": {
+        "/v1/transactions/{transaction}": {
             "get": {
-                "operationId": "v1.tlds.show",
-                "summary": "Display the specified TLD",
+                "operationId": "v1.transactions.show",
+                "summary": "Display the specified transaction",
                 "tags": [
-                    "Tlds"
+                    "Transactions"
                 ],
                 "parameters": [
                     {
-                        "name": "tld",
+                        "name": "transaction",
                         "in": "path",
                         "required": true,
-                        "description": "The tld ID",
+                        "description": "The transaction ID",
                         "schema": {
                             "type": "integer"
                         }
@@ -3559,14 +5263,25 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "`TldResource`",
+                        "description": "`TransactionResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/TldResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/TransactionResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "user",
+                                                        "invoice"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -3575,95 +5290,6 @@
                                 }
                             }
                         }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
-            "put": {
-                "operationId": "v1.tlds.update",
-                "summary": "Update the specified TLD",
-                "tags": [
-                    "Tlds"
-                ],
-                "parameters": [
-                    {
-                        "name": "tld",
-                        "in": "path",
-                        "required": true,
-                        "description": "The tld ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "tld": {
-                                        "type": "string",
-                                        "maxLength": 20
-                                    },
-                                    "status": {
-                                        "type": "string",
-                                        "enum": [
-                                            "visible",
-                                            "hidden"
-                                        ]
-                                    },
-                                    "plugin_id": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    },
-                                    "min_years": {
-                                        "type": "integer",
-                                        "minimum": 1
-                                    },
-                                    "max_years": {
-                                        "type": "integer",
-                                        "minimum": 1
-                                    },
-                                    "sort_order": {
-                                        "type": [
-                                            "integer",
-                                            "null"
-                                        ]
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "`TldResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/components/schemas/TldResource"
-                                        }
-                                    },
-                                    "required": [
-                                        "data"
-                                    ]
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -3674,17 +5300,17 @@
                 }
             },
             "delete": {
-                "operationId": "v1.tlds.delete",
-                "summary": "Remove the specified TLD",
+                "operationId": "v1.transactions.delete",
+                "summary": "Remove the specified transaction",
                 "tags": [
-                    "Tlds"
+                    "Transactions"
                 ],
                 "parameters": [
                     {
-                        "name": "tld",
+                        "name": "transaction",
                         "in": "path",
                         "required": true,
-                        "description": "The tld ID",
+                        "description": "The transaction ID",
                         "schema": {
                             "type": "integer"
                         }
@@ -3700,7 +5326,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "const": "TLD deleted successfully."
+                                            "const": "Transaction deleted successfully."
                                         }
                                     },
                                     "required": [
@@ -3719,22 +5345,137 @@
                 }
             }
         },
+        "/v1/users/{user}/credits": {
+            "get": {
+                "operationId": "v1.users.credits.index",
+                "summary": "Display all credit wallets for the specified user",
+                "tags": [
+                    "UserCredits"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `UserCreditResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/UserCreditResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/users/{user}/credits/{currency}": {
+            "put": {
+                "operationId": "v1.users.credits.update",
+                "summary": "Set the credit balance for the specified user and currency",
+                "tags": [
+                    "UserCredits"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "currency",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "balance": {
+                                        "type": "number",
+                                        "minimum": 0
+                                    }
+                                },
+                                "required": [
+                                    "balance"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserCreditResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserCreditResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/users": {
             "get": {
                 "operationId": "v1.users.index",
                 "summary": "Display a paginated listing of users",
                 "tags": [
                     "Users"
-                ],
-                "parameters": [
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "default": 15
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -3917,23 +5658,21 @@
                                         ],
                                         "enum": [
                                             "active",
+                                            "inactive",
                                             "suspended",
-                                            "closed"
+                                            "closed",
+                                            null
                                         ]
-                                    },
-                                    "currency": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 10
                                     },
                                     "language": {
                                         "type": [
                                             "string",
                                             "null"
                                         ],
-                                        "maxLength": 10
+                                        "enum": [
+                                            "en_US",
+                                            null
+                                        ]
                                     }
                                 },
                                 "required": [
@@ -3947,7 +5686,7 @@
                     }
                 },
                 "responses": {
-                    "201": {
+                    "200": {
                         "description": "`UserResource`",
                         "content": {
                             "application/json": {
@@ -4062,17 +5801,16 @@
                                         "type": "string",
                                         "enum": [
                                             "active",
+                                            "inactive",
                                             "suspended",
                                             "closed"
                                         ]
                                     },
-                                    "currency": {
-                                        "type": "string",
-                                        "maxLength": 10
-                                    },
                                     "language": {
                                         "type": "string",
-                                        "maxLength": 10
+                                        "enum": [
+                                            "en_US"
+                                        ]
                                     }
                                 }
                             }
@@ -4161,16 +5899,6 @@
                 "summary": "Display a paginated listing of variants",
                 "tags": [
                     "Variants"
-                ],
-                "parameters": [
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "schema": {
-                            "type": "string",
-                            "default": 15
-                        }
-                    }
                 ],
                 "responses": {
                     "200": {
@@ -4348,7 +6076,8 @@
                                         ],
                                         "enum": [
                                             "visible",
-                                            "hidden"
+                                            "hidden",
+                                            null
                                         ]
                                     },
                                     "is_scalable": {
@@ -4366,7 +6095,7 @@
                     }
                 },
                 "responses": {
-                    "201": {
+                    "200": {
                         "description": "`VariantResource`",
                         "content": {
                             "application/json": {
@@ -4420,7 +6149,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/VariantResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/VariantResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "options"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -4496,7 +6235,17 @@
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/components/schemas/VariantResource"
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/VariantResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "options"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -4633,6 +6382,165 @@
                 ],
                 "title": "CatalogResource"
             },
+            "CouponResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    },
+                    "billing_cycles": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {}
+                    },
+                    "max_uses": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "max_uses_per_user": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "client_restriction": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "total_uses": {
+                        "type": "integer"
+                    },
+                    "start_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "packages": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PackageResource"
+                        }
+                    },
+                    "tlds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TldResource"
+                        }
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "code",
+                    "type",
+                    "value",
+                    "billing_cycles",
+                    "max_uses",
+                    "max_uses_per_user",
+                    "client_restriction",
+                    "total_uses",
+                    "start_at",
+                    "expires_at",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "CouponResource"
+            },
+            "CurrencyResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "prefix": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "suffix": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "format": {
+                        "type": "string"
+                    },
+                    "base_rate": {
+                        "type": "string"
+                    },
+                    "is_default": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "code",
+                    "prefix",
+                    "suffix",
+                    "format",
+                    "base_rate",
+                    "is_default",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "CurrencyResource"
+            },
             "InvoiceItemResource": {
                 "type": "object",
                 "properties": {
@@ -4717,7 +6625,7 @@
                         "format": "date-time"
                     },
                     "amount_due": {
-                        "type": "string"
+                        "type": "number"
                     },
                     "user": {
                         "$ref": "#/components/schemas/UserResource"
@@ -5138,9 +7046,6 @@
                     "currency": {
                         "type": "string"
                     },
-                    "auto_renew": {
-                        "type": "boolean"
-                    },
                     "nameservers": {
                         "type": [
                             "array",
@@ -5213,7 +7118,6 @@
                     "years",
                     "price",
                     "currency",
-                    "auto_renew",
                     "nameservers",
                     "configuration",
                     "registered_at",
@@ -5434,6 +7338,49 @@
                 ],
                 "title": "ServiceScalingResource"
             },
+            "TaxResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "value",
+                    "country",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "TaxResource"
+            },
             "TicketMessageResource": {
                 "type": "object",
                 "properties": {
@@ -5618,9 +7565,6 @@
                     "sort_order": {
                         "type": "integer"
                     },
-                    "auto_renew": {
-                        "type": "string"
-                    },
                     "prices": {
                         "type": "array",
                         "items": {
@@ -5652,11 +7596,122 @@
                     "grace_period_days",
                     "redemption_period_days",
                     "sort_order",
-                    "auto_renew",
                     "created_at",
                     "updated_at"
                 ],
                 "title": "TldResource"
+            },
+            "TransactionResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "user_id": {
+                        "type": "integer"
+                    },
+                    "invoice_id": {
+                        "type": "integer"
+                    },
+                    "plugin_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "amount": {
+                        "type": "string"
+                    },
+                    "fee": {
+                        "type": "string"
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/UserResource"
+                    },
+                    "invoice": {
+                        "$ref": "#/components/schemas/InvoiceResource"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "user_id",
+                    "invoice_id",
+                    "plugin_id",
+                    "reference",
+                    "description",
+                    "currency",
+                    "amount",
+                    "fee",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "TransactionResource"
+            },
+            "UserCreditResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "user_id": {
+                        "type": "integer"
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "balance": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "user_id",
+                    "currency",
+                    "balance",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "UserCreditResource"
             },
             "UserResource": {
                 "type": "object",
@@ -5677,9 +7732,6 @@
                         "type": "string"
                     },
                     "status": {
-                        "type": "string"
-                    },
-                    "currency": {
                         "type": "string"
                     },
                     "language": {
@@ -5717,7 +7769,6 @@
                     "fullname",
                     "email",
                     "status",
-                    "currency",
                     "language",
                     "auto_credit_payment",
                     "email_verified_at",
