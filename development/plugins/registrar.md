@@ -339,83 +339,7 @@ public function renew(Registrant $registrant, int $years = 1): void
 
 ---
 
-## 10. Nameserver Management
-
-### Getting Nameservers (`getNameservers`)
-
-Return the current nameservers for a domain.
-
-```php
-public function getNameservers(Registrant $registrant): array
-{
-    $registrarId = $registrant->configuration["registrar_domain_id"] ?? null;
-
-    if (!$registrarId) {
-        return ["ns1.example.com", "ns2.example.com"];
-    }
-
-    $response = Http::withHeaders($this->headers())
-        ->get($this->url("/domains/" . $registrarId . "/nameservers"));
-
-    if (!$response->successful()) {
-        throw new RegistrarException(
-            "Failed to fetch nameservers for " . $registrant->domain,
-            ["response" => $response->body()]
-        );
-    }
-
-    return $response->json("nameservers", []);
-}
-```
-
-::: info Return Type
-This method must return `array<int, string>` — an array of nameserver strings.
-:::
-
-### Setting Nameservers (`setNameservers`)
-
-Update the nameservers for a domain.
-
-```php
-public function setNameservers(Registrant $registrant, array $nameservers): void
-{
-    $registrarId = $registrant->configuration["registrar_domain_id"] ?? null;
-
-    if (!$registrarId) {
-        throw new RegistrarException(
-            "Registrar domain ID not found for " . $registrant->domain
-        );
-    }
-
-    $response = Http::withHeaders($this->headers())
-        ->put($this->url("/domains/" . $registrarId . "/nameservers"), [
-            "nameservers" => $nameservers,
-        ]);
-
-    if (!$response->successful()) {
-        throw new RegistrarException(
-            "Failed to update nameservers for " . $registrant->domain,
-            ["response" => $response->body()]
-        );
-    }
-
-    // Update local configuration
-    $configuration = $registrant->configuration ?? [];
-    $configuration["nameservers"] = $nameservers;
-
-    $registrant->update([
-        "configuration" => $configuration
-    ]);
-}
-```
-
-::: info Parameter Type
-The `$nameservers` parameter must be `array<int, string>` — an array of nameserver strings.
-:::
-
----
-
-## 11. Status Synchronization (`syncStatus`)
+## 10. Status Synchronization (`syncStatus`)
 
 The `syncStatus()` method is called periodically to sync the domain status from the registrar. This ensures Billmora records stay up-to-date with the registrar actual state.
 
@@ -474,7 +398,7 @@ Billmora automatically updates the registrant status and expiration date based o
 
 ---
 
-## 12. Error Handling & Auditing
+## 11. Error Handling & Auditing
 
 For external API failures, always use **`App\Exceptions\RegistrarException`** instead of the generic `\Exception`.
 
@@ -498,7 +422,7 @@ if (!$response->successful()) {
 
 ---
 
-## 13. Best Practices
+## 12. Best Practices
 
 ### Logging
 
@@ -551,7 +475,7 @@ See the [**Plugin Conventions**](./reference/conventions.md#_4-database-migratio
 
 ---
 
-## 14. Optional Capabilities
+## 13. Optional Capabilities
 
 Optional capabilities are implemented via dedicated interfaces under `App\Contracts\Registrar\`. They are not part of `RegistrarInterface` and are never required — Billmora's core checks them with `instanceof`.
 
@@ -632,29 +556,139 @@ class ExampleRegistrar extends AbstractPlugin implements RegistrarInterface, Syn
 }
 ```
 
-### Domain Management Workspaces
+### `ManagesNameservers`
 
-All client domain management tabs (aside from Overview and Nameservers) are opt-in capability interfaces checked via `RegistrarService::getCapabilities(?RegistrarInterface $plugin)`:
+Enables the client **Nameservers** workspace (`/registrants/{number}/nameservers`), supporting up to **5 nameserver slots** across checkout, API, admin edit, client overview, and nameserver management.
 
-| Capability Interface | Methods | Client Route |
-| :--- | :--- | :--- |
-| `App\Contracts\Registrar\ManagesDns` | `getDnsRecords(Registrant): array`, `addDnsRecord(Registrant, array): void`, `updateDnsRecord(Registrant, array): void`, `deleteDnsRecord(Registrant, array): void` | `/registrants/{number}/dns` |
-| `App\Contracts\Registrar\ManagesForwarding` | `getForwardings(Registrant): array`, `setForwarding(Registrant, string $from, string $to): void`, `deleteForwarding(Registrant, string\|int $id): void` | `/registrants/{number}/forwarding` |
-| `App\Contracts\Registrar\ManagesChildNameservers` | `getChildNameservers(Registrant): array`, `addChildNameserver(Registrant, string $hostname, string $ipAddress): void`, `updateChildNameserver(Registrant, string\|int $id, string $hostname, string $ipAddress): void`, `deleteChildNameserver(Registrant, string\|int $id, string $hostname): void` | `/registrants/{number}/child-nameservers` |
-| `App\Contracts\Registrar\UsesDefaultNameservers` | `setDefaultNameservers(Registrant): array` | `POST /registrants/{number}/nameservers/default` |
-| `App\Contracts\Registrar\ViewsWhois` | `getWhois(Registrant): array` | `/registrants/{number}/whois` |
+```php
+use App\Contracts\Registrar\ManagesNameservers;
+use App\Models\Registrant;
+
+public function getNameservers(Registrant $registrant): array
+{
+    return ['ns1.example.com', 'ns2.example.com'];
+}
+
+public function setNameservers(Registrant $registrant, array $nameservers): void
+{
+    // Update nameservers at the registrar API (2–5 entries)
+}
+```
+
+### `UsesDefaultNameservers`
+
+Adds the **Use Default Nameservers** button to the client **Nameservers** workspace (`POST /registrants/{number}/nameservers/default`). Return the resulting default nameserver array so Billmora can sync `registrants.nameservers`.
+
+```php
+use App\Contracts\Registrar\UsesDefaultNameservers;
+use App\Models\Registrant;
+
+public function setDefaultNameservers(Registrant $registrant): array
+{
+    // Reset at the registrar API or apply configured defaults
+    return ['ns1.provider.com', 'ns2.provider.com'];
+}
+```
+
+### `ManagesDns`
+
+Enables the client **DNS Management** workspace (`/registrants/{number}/dns`) with inline create, edit, and delete support.
+
+- **Supported record types:** `A`, `AAAA`, `CNAME`, `MX`, `TXT`, `NS`, `SRV`, `CAA`.
+- **`updateDnsRecord` payload** includes optional `original_name`, `original_type`, and `original_content` keys so providers without numeric record IDs can locate the exact record being edited.
+
+```php
+use App\Contracts\Registrar\ManagesDns;
+use App\Models\Registrant;
+
+public function getDnsRecords(Registrant $registrant): array
+{
+    return [
+        ['id' => null, 'name' => '@', 'type' => 'A', 'content' => '203.0.113.10', 'ttl' => 3600],
+    ];
+}
+
+public function addDnsRecord(Registrant $registrant, array $record): void {}
+public function updateDnsRecord(Registrant $registrant, array $record): void {}
+public function deleteDnsRecord(Registrant $registrant, array $record): void {}
+```
+
+### `ManagesForwarding`
+
+Enables the client **Forwarding** workspace (`/registrants/{number}/forwarding`) for redirecting the root domain or subdomains to a target URL.
+
+```php
+use App\Contracts\Registrar\ManagesForwarding;
+use App\Models\Registrant;
+
+public function getForwardings(Registrant $registrant): array
+{
+    return [
+        ['id' => 'root', 'from' => '@', 'to' => 'https://example.net'],
+    ];
+}
+
+public function setForwarding(Registrant $registrant, string $from, string $to): void {}
+public function deleteForwarding(Registrant $registrant, string|int $id): void {}
+```
+
+### `ManagesChildNameservers`
+
+Enables the client **Child Nameservers** workspace (`/registrants/{number}/child-nameservers`) for managing private glue records (`hostname` is the prefix only, e.g., `ns1`).
+
+```php
+use App\Contracts\Registrar\ManagesChildNameservers;
+use App\Models\Registrant;
+
+public function getChildNameservers(Registrant $registrant): array
+{
+    return [
+        ['id' => 'ns1', 'hostname' => 'ns1', 'ip_address' => '203.0.113.10'],
+    ];
+}
+
+public function addChildNameserver(Registrant $registrant, string $hostname, string $ipAddress): void {}
+public function updateChildNameserver(Registrant $registrant, string|int $id, string $hostname, string $ipAddress): void {}
+public function deleteChildNameserver(Registrant $registrant, string|int $id, string $hostname): void {}
+```
+
+### `ViewsWhois`
+
+Enables the client **WHOIS** workspace (`/registrants/{number}/whois`) to display registration status, dates, DNSSEC, nameservers, and contact details directly from the registrar API.
+
+```php
+use App\Contracts\Registrar\ViewsWhois;
+use App\Models\Registrant;
+
+public function getWhois(Registrant $registrant): array
+{
+    return [
+        'status'      => ['clientTransferProhibited'],
+        'dnssec'      => 'Unsigned',              // optional
+        'created_at'  => '2026-04-13 05:04:18',   // optional
+        'updated_at'  => null,                    // optional
+        'expires_at'  => '2027-04-13 23:04:59',   // optional
+        'nameservers' => ['ns1.example.com', 'ns2.example.com'],
+        'contacts'    => [                        // optional
+            'registrant' => [
+                'name'         => 'Jane Doe',
+                'organization' => 'Acme Inc.',
+                'email'        => 'jane@example.com',
+                'phone'        => '+1.5551234567',
+                'address'      => '123 Main St, Austin, TX 78701, US',
+            ],
+        ],
+    ];
+}
+```
 
 ::: tip Non-API Registrars (e.g., Handreg)
 Simply omit these interfaces from registrars that do not support them — Billmora hides the corresponding navigation items automatically and redirects direct requests safely.
 :::
 
-::: info Standardized Nameserver Slots
-Billmora displays up to **5 nameserver slots** across General Settings, domain checkout, API validation, Admin edit, Client Overview, and Client Nameserver management.
-:::
-
 ---
 
-## 15. Conclusion
+## 14. Conclusion
 
 By implementing the `RegistrarInterface` methods and letting Billmora core engine handle the billing, invoicing, and customer management, you can build powerful domain registration integrations with minimal boilerplate. Your plugin only needs to focus on speaking to the registrar API — Billmora takes care of the rest!
 

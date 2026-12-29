@@ -16,7 +16,7 @@ Billmora includes the following built-in registrar plugins out of the box:
 - **[Namecheap](./registrars/namecheap)**: Automates domain registration, transfers, renewals, nameservers, DNS records, URL forwarding, private nameservers, WHOIS viewing, transfer lock, WHOIS privacy, and TLD pricing sync.
 - **[ResellerClub](./registrars/resellerclub)**: Automates domain registration, transfers, renewals, nameservers, DNS records, domain forwarding, private nameservers, WHOIS viewing, transfer lock, EPP code lookup, and TLD pricing sync.
 - **[RDASH (RNA.id)](./registrars/rdash)**: Automates domain registration, transfers, renewals, nameservers, DNS records, forwarding, private nameservers, WHOIS viewing, transfer lock, EPP code lookup, and TLD pricing sync.
-- **[Handreg](./registrars/handreg)**: A manual registrar option. It does not connect to any external provider—orders are placed in Billmora so administrators can process them manually at their preferred registrar.
+- **[Handreg](./registrars/handreg)**: A manual registrar option. It does not connect to any external provider—orders are placed in Billmora so administrators can process them manually at their preferred registrar. API-only management menus (Nameservers, DNS, Forwarding, Child Nameservers, WHOIS) are hidden automatically.
 
 You can also install additional third-party Registrar plugins. Once installed and activated, you can configure them in **Admin Area** > **Plugins** > **Registrars**.
 
