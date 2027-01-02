@@ -3776,8 +3776,12 @@
                                         "maxLength": 255
                                     },
                                     "next_due_date": {
-                                        "type": "string",
-                                        "format": "date-time"
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time",
+                                        "description": "Required when status is active or suspended for recurring services; may be null for other statuses."
                                     },
                                     "plugin_id": {
                                         "type": [

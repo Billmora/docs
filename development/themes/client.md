@@ -120,6 +120,7 @@ Below is an overview of a fully configured Client theme, taking the core `morain
 │   │   ├── checkbox.blade.php
 │   │   ├── input.blade.php
 │   │   ├── select.blade.php
+│   │   ├── singleselect.blade.php
 │   │   ├── slider.blade.php
 │   │   ├── textarea.blade.php
 │   │   └── toggle.blade.php

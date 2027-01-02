@@ -70,6 +70,10 @@ php artisan optimize:clear
 php artisan optimize
 ```
 
+::: tip New Default Settings & Permissions
+If a release introduces new default settings, permissions, or notification templates, you can safely run `php artisan db:seed --force`. Core seeders are idempotent and preserve existing user customizations.
+:::
+
 ## 6. Restart Queue Worker
 
 If you have a queue worker running in the background (via Systemd or Supervisor), restart it to ensure it uses the newly updated codebase.
